@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk
 import collector
 import processes
+import charts
 
 REFRESH_MS = 1000
 
@@ -10,7 +11,8 @@ class App:
     def __init__(self, root):
         self.root = root
         root.title("Real Time System Resource Monitor")
-        root.geometry("520x470")
+        root.geometry("600x600")
+
 
         self.cpu_bar, self.cpu_lbl = self._row("CPU", 0)
         self.ram_bar, self.ram_lbl = self._row("RAM", 1)
@@ -26,6 +28,12 @@ class App:
             self.tree.column(c, width=w)
         self.tree.grid(row=4, column=0, columnspan=3, padx=10, pady=5)
 
+        frame = ttk.Frame(root)
+        frame.grid(row=5, column=0, columnspan=3, pady=5)
+        self.cpu_chart = charts.LiveChart(frame, "CPU %")
+        self.ram_chart = charts.LiveChart(frame, "RAM %", color="tab:green")
+        self.cpu_chart.widget.pack(side="left")
+        self.ram_chart.widget.pack(side="left")
         collector.get_cpu()          # prime CPU counter
         processes.init_processes()   # prime process counters
         self.update()
@@ -40,6 +48,8 @@ class App:
 
     def update(self):
         d = collector.get_all()
+        self.cpu_chart.push(d["cpu"])
+        self.ram_chart.push(d["ram"]["percent"])
 
         self.cpu_bar["value"] = d["cpu"]
         self.cpu_lbl.config(text=f"{d['cpu']}%")

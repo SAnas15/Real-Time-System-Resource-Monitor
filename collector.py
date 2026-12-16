@@ -32,11 +32,12 @@ def get_disk():
 
 
 def get_network():
-    """Upload/download speed in KB/s since last call."""
     global _last_net, _last_time
     now = psutil.net_io_counters()
+    if now is None or _last_net is None:
+        return {"up_kbps": 0.0, "down_kbps": 0.0}
     t = time.time()
-    dt = t - _last_time
+    dt = max(t - _last_time, 0.001)
     up = (now.bytes_sent - _last_net.bytes_sent) / dt / 1024
     down = (now.bytes_recv - _last_net.bytes_recv) / dt / 1024
     _last_net, _last_time = now, t

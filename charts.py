@@ -5,7 +5,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 class LiveChart:
     def __init__(self, parent, title, maxlen=60, ymax=100, color="tab:blue"):
-        self.data = deque([0] * maxlen, maxlen=maxlen)  # rolling buffer
+        self.data = deque([float("nan")] * maxlen, maxlen=maxlen)  # rolling buffer
         self.fig = Figure(figsize=(3.4, 2), dpi=80)
         ax = self.fig.add_subplot(111)
         ax.set_title(title, fontsize=9)

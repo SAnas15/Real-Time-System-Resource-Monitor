@@ -15,6 +15,8 @@ def get_top_processes(n=5, sort_by="cpu"):
     cores = psutil.cpu_count()
     for p in psutil.process_iter(["pid", "name", "memory_percent"]):
         try:
+            if p.info["pid"] == 0:  # skip System Idle Process
+                continue
             cpu = p.cpu_percent(None) / cores  # normalize to 0-100
             procs.append({
                 "pid": p.info["pid"],
@@ -22,7 +24,7 @@ def get_top_processes(n=5, sort_by="cpu"):
                 "cpu": round(cpu, 1),
                 "mem": round(p.info["memory_percent"] or 0, 1),
             })
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             continue
     key = "cpu" if sort_by == "cpu" else "mem"
     return sorted(procs, key=lambda x: x[key], reverse=True)[:n]

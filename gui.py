@@ -3,6 +3,8 @@ from tkinter import ttk
 import collector
 import processes
 import charts
+import alerts
+from logger import Logger
 
 REFRESH_MS = 1000
 
@@ -10,8 +12,9 @@ REFRESH_MS = 1000
 class App:
     def __init__(self, root):
         self.root = root
+        self.job = None
         root.title("Real Time System Resource Monitor")
-        root.geometry("600x600")
+        root.geometry("620x700")
 
 
         self.cpu_bar, self.cpu_lbl = self._row("CPU", 0)
@@ -34,20 +37,42 @@ class App:
         self.ram_chart = charts.LiveChart(frame, "RAM %", color="tab:green")
         self.cpu_chart.widget.pack(side="left")
         self.ram_chart.widget.pack(side="left")
+
+        self.alert_lbl = ttk.Label(root, text="Status: OK", foreground="green")
+        self.alert_lbl.grid(row=6, column=0, columnspan=3, pady=4)
+        self.logger = Logger()
+
+
         collector.get_cpu()          # prime CPU counter
         processes.init_processes()   # prime process counters
+        root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.update()
 
     def _row(self, name, r):
         ttk.Label(self.root, text=name, width=10).grid(row=r, column=0, padx=10, pady=6)
-        bar = ttk.Progressbar(self.root, length=300, maximum=100)
+        bar = ttk.Progressbar(self.root, length=260, maximum=100)
         bar.grid(row=r, column=1)
-        lbl = ttk.Label(self.root, text="--", width=18)
+        lbl = ttk.Label(self.root, text="--", width=28)
         lbl.grid(row=r, column=2)
         return bar, lbl
 
     def update(self):
+        try:
+            self._refresh()
+        except Exception as e:
+            self.alert_lbl.config(text=f"Error: {e}", foreground="orange")
+        self.job = self.root.after(REFRESH_MS, self.update)
+
+    def _refresh(self):
         d = collector.get_all()
+
+        logged = self.logger.log(d)
+        w = alerts.check(d)
+        if w:
+            self.alert_lbl.config(text="⚠ " + " | ".join(w), foreground="red")
+        else:
+            msg = "Status: OK" if logged else "Status: OK (logging paused: file locked)"
+            self.alert_lbl.config(text=msg, foreground="green")
         self.cpu_chart.push(d["cpu"])
         self.ram_chart.push(d["ram"]["percent"])
 
@@ -68,5 +93,9 @@ class App:
         self.tree.delete(*self.tree.get_children())
         for p in processes.get_top_processes(8):
             self.tree.insert("", "end", values=(p["pid"], p["name"], p["cpu"], p["mem"]))
+        
 
-        self.root.after(REFRESH_MS, self.update)
+    def on_close(self):
+        if self.job:
+            self.root.after_cancel(self.job)
+        self.root.destroy()   

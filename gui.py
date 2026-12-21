@@ -14,7 +14,7 @@ class App:
         self.root = root
         self.job = None
         root.title("Real Time System Resource Monitor")
-        root.geometry("620x700")
+        root.geometry("550x600")
 
 
         self.cpu_bar, self.cpu_lbl = self._row("CPU", 0)
